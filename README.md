@@ -6,6 +6,12 @@ commands.
 
 ## Chrome, Firefox, and Edge
 
+`store.config.json` lists only the stores an extension is published to under
+`stores`; an extension published to the Chrome Web Store alone has just
+`stores.chrome`, and one that is not listed anywhere yet has an empty
+`stores` object (`version`, `lint` and `readme` work without a store). A
+command for a store the config does not list fails and names the section.
+
 The reusable [publishing skill](skills/chrome-firefox-edge/SKILL.md) covers
 setup, package and listing checks, submission, partial failures, credential
 maintenance, and verifying what is actually live. It includes the lessons

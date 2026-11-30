@@ -7,7 +7,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { required } from "./common.mjs";
-import { zipPath } from "./config.mjs";
+import { storeEntry, zipPath } from "./config.mjs";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API_ROOT = "https://chromewebstore.googleapis.com";
@@ -20,7 +20,7 @@ export const COMMANDS = {
 };
 
 export async function run(cfg, command, flags) {
-  const itemId = flags.item ?? cfg.stores.chrome.id;
+  const itemId = flags.item ?? storeEntry(cfg, "chrome").id;
   const publisherId = required("CWS_PUBLISHER_ID");
   const itemBase = `publishers/${publisherId}/items/${itemId}`;
   const token = await accessToken();
@@ -48,7 +48,7 @@ export async function run(cfg, command, flags) {
 
 /** Review and publish state of the item; needs the four CWS_* env vars. */
 export async function itemStatus(cfg, flags = {}) {
-  const itemId = flags.item ?? cfg.stores.chrome.id;
+  const itemId = flags.item ?? storeEntry(cfg, "chrome").id;
   const itemBase = `publishers/${required("CWS_PUBLISHER_ID")}/items/${itemId}`;
   return fetchStatus(await accessToken(), itemBase);
 }

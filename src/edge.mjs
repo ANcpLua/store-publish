@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { daysUntil, required, sleep } from "./common.mjs";
-import { zipPath } from "./config.mjs";
+import { zipPath, storeEntry } from "./config.mjs";
 
 const API_ROOT = "https://api.addons.microsoftedge.microsoft.com";
 const POLL_INTERVAL_MS = 5000;
@@ -21,7 +21,7 @@ export const COMMANDS = {
 };
 
 export async function run(cfg, command, flags) {
-  const store = cfg.stores.edge;
+  const store = storeEntry(cfg, "edge");
   const productId = flags.product ?? store.id;
   const apiKey = required("EDGE_API_KEY");
   const clientId = required("EDGE_CLIENT_ID");
@@ -106,7 +106,7 @@ async function probeCredentials(base, headers) {
 
 /** For `status`: whether the API accepts the credentials in env, plus the configured expiry. */
 export async function credentialStatus(cfg) {
-  const store = cfg.stores.edge;
+  const store = storeEntry(cfg, "edge");
   const headers = { Authorization: `ApiKey ${required("EDGE_API_KEY")}`, "X-ClientID": required("EDGE_CLIENT_ID") };
   const { status } = await probeCredentials(`${API_ROOT}/v1/products/${store.id}`, headers);
   return { accepted: status !== 401, httpStatus: status, expires: store.expires ?? null, daysLeft: store.expires ? daysUntil(store.expires) : null };

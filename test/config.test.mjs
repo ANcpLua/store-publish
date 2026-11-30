@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { findConfig, loadConfig, validate, zipPath } from "../src/config.mjs";
+import { findConfig, loadConfig, storeEntry, validate, zipPath } from "../src/config.mjs";
 import { lintImages, lintListing, lintManifests, lintPackageScript, lintTextFiles, pngSize, sectionText, stringLiterals, textProblems } from "../src/listing.mjs";
 import { renderTable } from "../src/readme.mjs";
 import { daysUntil, parseArgs } from "../src/common.mjs";
@@ -37,13 +37,38 @@ test("validate rejects env lists that do not match the CLI", () => {
   assert.throws(() => validate(bad), /stores\.chrome\.env must be exactly/);
 });
 
-test("validate requires every store and the firefox slug", () => {
-  const noEdge = structuredClone(sample);
-  delete noEdge.stores.edge;
-  assert.throws(() => validate(noEdge), /stores\.edge is missing/);
+test("validate takes any subset of the stores, rejects unknown ones and still requires the firefox slug", () => {
+  const chromeOnly = structuredClone(sample);
+  delete chromeOnly.stores.edge;
+  delete chromeOnly.stores.firefox;
+  assert.deepEqual(Object.keys(validate(chromeOnly).stores), ["chrome"]);
+  const unlisted = structuredClone(sample);
+  unlisted.stores = {};
+  assert.deepEqual(validate(unlisted).stores, {});
+  const unknown = structuredClone(sample);
+  unknown.stores.opera = { id: "x" };
+  assert.throws(() => validate(unknown), /stores\.opera is not a store this CLI knows/);
   const noSlug = structuredClone(sample);
   delete noSlug.stores.firefox.slug;
   assert.throws(() => validate(noSlug), /stores\.firefox\.slug/);
+});
+
+test("storeEntry names a store the config does not list", () => {
+  const chromeOnly = structuredClone(sample);
+  delete chromeOnly.stores.edge;
+  const cfg = validate(chromeOnly);
+  assert.equal(storeEntry(cfg, "chrome").id, "abc");
+  assert.throws(() => storeEntry(cfg, "edge"), /stores\.edge is not configured in store\.config\.json/);
+});
+
+test("lintManifests skips the gecko id check when the extension is not on Firefox Add-ons", () => {
+  const root = mkdtempSync(join(tmpdir(), "store-publish-nofirefox-"));
+  writeFileSync(join(root, "manifest.json"), JSON.stringify({ name: "demo", description: "Does one thing.", browser_specific_settings: { gecko: { id: "other@x" } } }));
+  const raw = structuredClone(sample);
+  delete raw.stores.firefox;
+  raw.manifests = ["manifest.json"];
+  const cfg = { ...validate(raw), root };
+  assert.deepEqual(lintManifests(cfg), []);
 });
 
 test("loadConfig reads the version and builds zip paths; findConfig walks upwards", () => {

@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { amoJwt, required, sleep } from "./common.mjs";
-import { zipPath } from "./config.mjs";
+import { zipPath, storeEntry } from "./config.mjs";
 
 const API_ROOT = "https://addons.mozilla.org/api/v5";
 const POLL_INTERVAL_MS = 5000;
@@ -24,7 +24,7 @@ export const COMMANDS = {
 };
 
 export async function run(cfg, command, flags) {
-  const addonId = cfg.stores.firefox.id;
+  const addonId = storeEntry(cfg, "firefox").id;
   const channel = flags.channel ?? "listed";
   const zip = zipPath(cfg, "firefox", flags.zip);
 
@@ -110,8 +110,8 @@ async function createVersion(cfg, addonId, uploadUuid, flags) {
  * to 32, 64 and 128 px.
  */
 async function setIcon(cfg, flags) {
-  const slug = cfg.stores.firefox.slug;
-  const file = flags._positional?.[0] ?? cfg.stores.firefox.icon;
+  const slug = storeEntry(cfg, "firefox").slug;
+  const file = flags._positional?.[0] ?? storeEntry(cfg, "firefox").icon;
   const before = await api(`/addons/addon/${slug}/${bust()}`);
   console.log(`current icon: ${before.icon_url}${isDefaultIcon(before.icon_url) ? "  (AMO default, none uploaded)" : ""}`);
   if (flags.diff) return;
@@ -145,7 +145,7 @@ export function isDefaultIcon(url) {
  * re-uploads every position (for a changed image of the same size).
  */
 async function previews(cfg, flags) {
-  const slug = cfg.stores.firefox.slug;
+  const slug = storeEntry(cfg, "firefox").slug;
   const [sub, ...paths] = flags._positional ?? [];
   const current = sortedPreviews((await api(`/addons/addon/${slug}/${bust()}`)).previews ?? []);
   if (!sub || sub === "list") {
@@ -167,7 +167,7 @@ async function previews(cfg, flags) {
     return;
   }
   if (sub !== "set") throw new Error(`firefox previews: unknown subcommand ${sub} (list | set | delete)`);
-  const files = paths.length ? paths : (cfg.stores.firefox.previews ?? []);
+  const files = paths.length ? paths : (storeEntry(cfg, "firefox").previews ?? []);
   if (files.length === 0) throw new Error("no previews given: set stores.firefox.previews in store.config.json or pass PATHs");
   const wanted = files.map((file) => {
     const path = resolve(cfg.root, file);

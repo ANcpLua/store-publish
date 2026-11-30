@@ -10,7 +10,7 @@ import { relative } from "node:path";
 import { itemStatus } from "./chrome.mjs";
 import { credentialStatus } from "./edge.mjs";
 import { api as amoApi } from "./firefox.mjs";
-import { ENV } from "./config.mjs";
+import { ENV, STORES } from "./config.mjs";
 
 const AMO_PUBLIC = "https://addons.mozilla.org/api/v5/addons/addon";
 const EDGE_PUBLIC = "https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid";
@@ -152,8 +152,11 @@ async function firefoxRow(cfg, env) {
   return row;
 }
 
+const ROWS = { chrome: chromeRow, edge: edgeRow, firefox: firefoxRow };
+
+/** One row per configured store, in the CLI's store order. */
 export async function collectStatus(cfg, env = process.env) {
-  return Promise.all([chromeRow(cfg, env), edgeRow(cfg, env), firefoxRow(cfg, env)]);
+  return Promise.all(STORES.filter((store) => cfg.stores[store]).map((store) => ROWS[store](cfg, env)));
 }
 
 export function renderStatus(cfg, rows, { now = new Date(), command = "store-publish status --markdown" } = {}) {

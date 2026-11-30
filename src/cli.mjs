@@ -1,5 +1,5 @@
 import { parseArgs } from "./common.mjs";
-import { findConfig, loadConfig } from "./config.mjs";
+import { findConfig, loadConfig, storeEntry } from "./config.mjs";
 import * as chrome from "./chrome.mjs";
 import * as edge from "./edge.mjs";
 import * as firefox from "./firefox.mjs";
@@ -23,6 +23,7 @@ export async function main(argv) {
     case "edge":
     case "firefox":
       if (!command) return usage(`${target}: missing command`);
+      storeEntry(cfg, target);
       return STORES[target].run(cfg, command, flags);
     case "amo-listing":
       if (!command) return usage("amo-listing: missing command");

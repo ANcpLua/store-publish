@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { storeEntry } from "./config.mjs";
 import { api } from "./firefox.mjs";
 
 export const AMO_COMMANDS = {
@@ -23,7 +24,7 @@ const CHAIN_MIN_ITEMS = 5;
 const CHAIN_MAX_WORDS = 3;
 
 export async function runAmoListing(cfg, command) {
-  const slug = cfg.stores.firefox.slug;
+  const slug = storeEntry(cfg, "firefox").slug;
   if (command === "show") {
     console.log(await liveDescription(slug));
     return;
@@ -119,7 +120,7 @@ export function lintManifests(cfg) {
       for (const p of textProblems(json[field], cfg.lint.forbidden, cfg.lint.brands)) problems.push(`${file}: ${field}: ${p}`);
     }
     const geckoId = json.browser_specific_settings?.gecko?.id;
-    if (geckoId !== undefined && geckoId !== cfg.stores.firefox.id) {
+    if (geckoId !== undefined && cfg.stores.firefox && geckoId !== cfg.stores.firefox.id) {
       problems.push(`${file}: browser_specific_settings.gecko.id is "${geckoId}", stores.firefox.id is "${cfg.stores.firefox.id}"`);
     }
   }

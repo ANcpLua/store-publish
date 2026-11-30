@@ -106,10 +106,15 @@ export function validate(raw, path = CONFIG_FILE) {
       cfg.lint.brands = [...raw.lint.brands];
     }
   }
-  if (raw.stores === null || typeof raw.stores !== "object") throw bad("stores must be an object");
+  if (raw.stores === null || typeof raw.stores !== "object" || Array.isArray(raw.stores)) throw bad("stores must be an object");
+  for (const key of Object.keys(raw.stores)) {
+    if (!STORES.includes(key)) throw bad(`stores.${key} is not a store this CLI knows (${STORES.join(", ")})`);
+  }
+  // Each store is optional: an extension lists only the stores it is published to, and none
+  // before its first listing exists (version, lint and readme still work then).
   for (const store of STORES) {
     const s = raw.stores[store];
-    if (s === undefined) throw bad(`stores.${store} is missing`);
+    if (s === undefined) continue;
     const where = `stores.${store}`;
     const entry = {
       id: str(s, "id", where),
@@ -146,6 +151,13 @@ function readVersion(file) {
   const json = JSON.parse(readFileSync(file, "utf8"));
   if (typeof json.version !== "string") throw new Error(`${file} has no "version" string`);
   return json.version;
+}
+
+/** The store's entry, or an error that names the missing `stores.<store>` section. */
+export function storeEntry(cfg, store) {
+  const entry = cfg.stores[store];
+  if (!entry) throw new Error(`stores.${store} is not configured in ${CONFIG_FILE}; this extension is not published to that store`);
+  return entry;
 }
 
 export function zipName(cfg, kind) {
